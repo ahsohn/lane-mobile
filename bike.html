@@ -2,42 +2,52 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>Road Rider CB650</title>
+    <title>Road Rider CB650 - Lane Arcade</title>
+    <link rel="stylesheet" href="arcade.css">
     <link rel="stylesheet" href="bike.css">
 </head>
 <body>
     <div id="game-container">
         <canvas id="gameCanvas"></canvas>
 
+        <!-- HUD -->
+        <div id="hud">
+            <div class="hud-score" id="score">0</div>
+            <div class="hud-spacer"></div>
+            <div class="pill" id="speed">0 km/h</div>
+        </div>
+
         <!-- Start Screen -->
         <div id="start-screen" class="screen">
-            <a href="index.html" class="back-btn">← Back</a>
-            <h1>Road Rider</h1>
-            <div class="bike-preview">CB650</div>
-            <p>Race through the desert on your Honda CB650</p>
-            <p class="hint">Tap to jump over obstacles!</p>
-            <button id="start-btn" class="game-btn">START RIDE</button>
+            <a href="index.html" class="back-btn">&larr; Back</a>
+            <h1>Road Rider CB650</h1>
+            <div class="preview">🏍️</div>
+            <p>Thread the traffic, hit the ramps, outrun the sunset.</p>
+            <div class="how-to">
+                <span><b>Drag</b> to steer &middot; arrow keys on desktop</span>
+                <span><b>Pass close</b> to traffic to fill your nitro</span>
+                <span><b>Double-tap</b>, or press Space, when full to boost</span>
+            </div>
+            <button id="start-btn" class="game-btn">Start Ride</button>
         </div>
 
         <!-- Game Over Screen -->
         <div id="gameover-screen" class="screen hidden">
-            <h1>CRASH!</h1>
-            <p>Distance: <span id="final-score">0</span>m</p>
-            <p>Best: <span id="high-score">0</span>m</p>
-            <button id="restart-btn" class="game-btn">RIDE AGAIN</button>
-            <a href="index.html" class="back-link">← Back to Menu</a>
-        </div>
-
-        <!-- HUD -->
-        <div id="hud">
-            <div id="distance-display">0m</div>
-            <div id="speed-display">60 km/h</div>
+            <h1>Wipeout!</h1>
+            <div id="final-score">0</div>
+            <div id="new-best" class="hidden">NEW BEST!</div>
+            <p class="best-line">Best: <span id="high-score">0</span></p>
+            <p id="final-note"></p>
+            <div id="final-stats"></div>
+            <button id="restart-btn" class="game-btn">Ride Again</button>
+            <a href="index.html" class="back-link">&larr; Back to Menu</a>
         </div>
     </div>
 
+    <script src="arcade.js"></script>
     <script src="bike.js"></script>
 </body>
 </html>

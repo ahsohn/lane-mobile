@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <title>Lemon Chomper - Lane Arcade</title>
+    <link rel="stylesheet" href="arcade.css">
     <link rel="stylesheet" href="pacman.css">
 </head>
 <body>
@@ -14,45 +15,48 @@
 
         <!-- HUD -->
         <div id="hud">
-            <div id="score-display">Score: <span id="score">0</span></div>
-            <div id="lives-display">Lives: <span id="lives"></span></div>
-            <div id="level-display">Level: <span id="level">1</span></div>
+            <div class="hud-score" id="score">0</div>
+            <div class="pill" id="level">Level 1</div>
+            <div class="hud-spacer"></div>
+            <div id="lives"></div>
         </div>
 
         <!-- D-Pad Controls -->
-        <div id="dpad">
-            <button id="btn-up" class="dpad-btn">&#9650;</button>
-            <button id="btn-left" class="dpad-btn">&#9664;</button>
-            <button id="btn-right" class="dpad-btn">&#9654;</button>
-            <button id="btn-down" class="dpad-btn">&#9660;</button>
+        <div id="dpad" aria-label="Direction pad">
+            <div class="dpad-btn up">&#9650;</div>
+            <div class="dpad-btn left">&#9664;</div>
+            <div class="dpad-btn right">&#9654;</div>
+            <div class="dpad-btn down">&#9660;</div>
         </div>
 
         <!-- Start Screen -->
         <div id="start-screen" class="screen">
+            <a href="index.html" class="back-btn">&larr; Back</a>
             <h1>Lemon Chomper</h1>
-            <p>Help Polly the Parrot collect all the lemons!</p>
-            <p class="controls-hint">Use the D-Pad or swipe to move</p>
-            <button id="start-btn" class="game-btn">START GAME</button>
+            <div class="preview">🦜</div>
+            <p>Help Polly the Parrot eat every lemon before the cats catch her.</p>
+            <div class="how-to">
+                <span><b>Swipe</b> anywhere or use the <b>D-pad</b></span>
+                <span>🥭 Mangos let you chase the cats &middot; chain them for 1600</span>
+                <span>Keys: arrows or WASD</span>
+            </div>
+            <button id="start-btn" class="game-btn">Start Game</button>
         </div>
 
         <!-- Game Over Screen -->
         <div id="gameover-screen" class="screen hidden">
-            <h1>GAME OVER</h1>
-            <p>Final Score: <span id="final-score">0</span></p>
-            <p>High Score: <span id="high-score">0</span></p>
-            <button id="restart-btn" class="game-btn">PLAY AGAIN</button>
+            <h1>Game Over</h1>
+            <div id="final-score">0</div>
+            <div id="new-best" class="hidden">NEW BEST!</div>
+            <p class="best-line">Best: <span id="high-score">0</span></p>
+            <p id="final-note"></p>
+            <div id="final-stats"></div>
+            <button id="restart-btn" class="game-btn">Play Again</button>
+            <a href="index.html" class="back-link">&larr; Back to Menu</a>
         </div>
-
-        <!-- Level Complete Screen -->
-        <div id="levelcomplete-screen" class="screen hidden">
-            <h1>LEVEL COMPLETE!</h1>
-            <p>Get ready for Level <span id="next-level">2</span></p>
-        </div>
-
-        <!-- Back Button -->
-        <a href="index.html" id="back-btn">&#8592; Back</a>
     </div>
 
+    <script src="arcade.js"></script>
     <script src="pacman.js"></script>
 </body>
 </html>
