@@ -2,42 +2,55 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>Flappy Sandal</title>
+    <title>Flappy Sandal - Lane Arcade</title>
+    <link rel="stylesheet" href="arcade.css">
     <link rel="stylesheet" href="flappy.css">
 </head>
 <body>
     <div id="game-container">
         <canvas id="gameCanvas"></canvas>
 
+        <!-- HUD -->
+        <div id="hud">
+            <div class="pill" id="coins">🪙 0</div>
+            <div class="hud-spacer"></div>
+        </div>
+
+        <div id="big-score" class="hidden">0</div>
+
         <!-- Start Screen -->
         <div id="start-screen" class="screen">
-            <a href="index.html" class="back-btn">← Back</a>
+            <a href="index.html" class="back-btn">&larr; Back</a>
             <h1>Flappy Sandal</h1>
-            <div class="sandal-preview">👟</div>
-            <p>Guide Mars' winged sandal through the ancient pillars</p>
-            <p class="hint">Tap or click to fly!</p>
-            <button id="start-btn" class="game-btn">START GAME</button>
+            <div class="preview">🏛️</div>
+            <p>Guide Mars' winged sandal through the ancient pillars.</p>
+            <div id="skins"></div>
+            <p id="skin-info"></p>
+            <div class="how-to">
+                <span><b>Tap</b> to flap &middot; Space on desktop</span>
+                <span>Fly through the <b>middle of the gap</b> for a Perfect bonus</span>
+                <span>🪙 Drachmas unlock new sandals &middot; 🏺 Ambrosia saves you once</span>
+            </div>
+            <button id="start-btn" class="game-btn">Take Flight</button>
         </div>
 
         <!-- Game Over Screen -->
         <div id="gameover-screen" class="screen hidden">
-            <h1>GAME OVER</h1>
-            <p>Score: <span id="final-score">0</span></p>
-            <p>Best: <span id="high-score">0</span></p>
-            <div id="medal-display"></div>
-            <button id="restart-btn" class="game-btn">TRY AGAIN</button>
-            <a href="index.html" class="back-link">← Back to Menu</a>
-        </div>
-
-        <!-- HUD -->
-        <div id="hud">
-            <div id="score-display">0</div>
+            <h1>Fallen!</h1>
+            <div id="final-score">0</div>
+            <div id="new-best" class="hidden">NEW BEST!</div>
+            <p class="best-line">Best: <span id="high-score">0</span></p>
+            <p id="final-note"></p>
+            <div id="final-stats"></div>
+            <button id="restart-btn" class="game-btn">Fly Again</button>
+            <a href="index.html" class="back-link">&larr; Back to Menu</a>
         </div>
     </div>
 
+    <script src="arcade.js"></script>
     <script src="flappy.js"></script>
 </body>
 </html>
