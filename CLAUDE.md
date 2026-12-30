@@ -22,6 +22,8 @@ lane-mobile/
 ├── arcade.js       # Shared engine: loop, sound + music, pause menu, effects, game over
 ├── arcade.css      # Shared look: screens, buttons, HUD
 ├── shooter.*       # Space Lane Shooter   (each game is .html + .css + .js)
+├── voxel.js        # Sprite stacking renderer and camera, used by the shooter
+├── shooter-models.js # Voxel models for the shooter
 ├── flappy.*        # Flappy Sandal
 ├── bike.*          # Road Rider CB650
 ├── pacman.*        # Lemon Chomper
@@ -48,15 +50,29 @@ Load `arcade.css` before the game's CSS and `arcade.js` before the game's JS.
 
 Colours come from `--accent`, `--accent-dark`, `--on-accent` and `--bg` in each game's CSS.
 
+## Sprite Stacking (voxel.js)
+
+- `new Voxel.Model(w, d, h, (x, y, z) => 0xRRGGBB | null)`: coordinates from the middle; add `Voxel.GLOW` for unshaded lights
+- Models are baked into slices along x, y and z; `Voxel.draw` uses the set that best faces the camera, so any angle looks solid
+- `Voxel.draw(ctx, cam, model, x, y, h, unit, { yaw, pitch, roll, spin, flash, tall, mirror })`, `unit` = world size of a voxel
+- `cam.aim({...})` places the camera, `cam.project(x, y, h)` gives `{ x, y, s }` (`s` is 0 behind the camera)
+- Faces look out of the top (+z); `game.stand` is the pitch that turns them to the camera
+- `Voxel.quality` drops to 0.5 by itself on slow devices
+
 ## Games
 
 ### Space Lane Shooter
-- Flies up the screen in portrait and left to right in landscape (`px`/`py` map world to screen)
+- No emoji: every ship, enemy, boss, pickup and building is a voxel sprite stack (`voxel.js`, models in `shooter-models.js`)
+- Rules run on a flat lane (`x` across, `y` along, enemies from `y = 0`) and are drawn through a camera; it always flies up the screen, in portrait and landscape
+- `CAMS` holds the camera presets; in AUTO each wave picks one (`waveCam`), Overdrive dives low and warp runs go right behind the ship. The view button or V fixes it (`shooterView`)
 - Relative drag to fly, auto-fire; arrows / WASD on desktop
+- Double-tap, second finger or Space = barrel roll: can't be hit, and bullets bounce back as homing shots; short recharge
+- Kills, gems and grazed bullets charge Overdrive, which starts by itself (double fire rate, no ammo use, chain can't lapse)
 - Kill chain raises the multiplier up to ×8; getting hit or waiting too long resets it
 - Clearing a whole wave drops a power-up; each sector ends in a boss, and every boss defeated upgrades the ship gun
-- 9 special weapons with ammo (the same one twice levels it up), shield, hearts, gems, and the 💣 with its BOOM! jump scare
-- 5 bosses with telegraphed attacks that enrage at half health, then repeat tougher
+- Warp run halfway through each sector and after each boss: up/down changes height (`ship.h`), fly through rings, shoot or dodge rocks
+- 9 special weapons with ammo (the same one twice levels it up), shield, hearts, gems, and the bomb with its BOOM! jump scare
+- 5 bosses with telegraphed attacks that enrage at half health, then repeat tougher; 5 sector themes with their own scenery
 - 6 characters with perks, unlocked by score (`unlockedCharacters`, `shooterShip`)
 - High score: `spaceShooterHighScore`
 

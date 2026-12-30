@@ -34,13 +34,17 @@
     background: rgba(56, 232, 255, 0.22);
 }
 
-.character-option.locked span { filter: grayscale(1) brightness(0.35); }
+.character-option canvas { display: block; width: 100%; height: 100%; }
+.character-option.locked canvas { filter: grayscale(1) brightness(0.35); }
 .character-option.locked::after {
-    content: '🔒';
+    content: '';
     position: absolute;
-    right: 0;
-    bottom: 0;
-    font-size: 0.8rem;
+    right: 2px;
+    bottom: 2px;
+    width: 14px;
+    height: 14px;
+    background: var(--lock) center / contain no-repeat;
+    image-rendering: pixelated;
 }
 
 #character-info {
@@ -49,4 +53,42 @@
     color: #b9f4ff;
 }
 
-#start-screen .preview { font-size: 3.4rem; }
+#ship-preview { width: 180px; height: 130px; margin: -6px 0; }
+@media (max-height: 760px) {
+    #start-screen { gap: 8px; padding-top: calc(58px + var(--safe-top)); }
+    #ship-preview { width: 110px; height: 80px; }
+    #start-screen .how-to { padding: 8px 14px; font-size: 0.8rem; max-width: 420px; }
+}
+@media (max-height: 560px) {
+    #start-screen { padding-top: 14px; }
+    #ship-preview { display: none; }
+    #start-screen .how-to { max-width: 560px; grid-template-columns: 1fr 1fr; }
+}
+
+#health { display: flex; gap: 3px; }
+.heart {
+    width: 16px;
+    height: 16px;
+    background: var(--heart) center / contain no-repeat;
+    image-rendering: pixelated;
+}
+.heart.empty { background-image: var(--heart-empty); }
+
+#cam-btn {
+    position: absolute;
+    top: calc(60px + var(--safe-top));
+    right: 10px;
+    width: 46px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.42);
+    color: #b9f4ff;
+    font: 800 0.66rem var(--font);
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    display: none;
+    z-index: 60;
+}
+.in-game #cam-btn { display: block; }
