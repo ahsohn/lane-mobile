@@ -18,83 +18,81 @@ Version format: `vMAJOR.MINOR.PATCH`
 
 ```
 lane-mobile/
-├── index.html      # Game launcher (version number here)
-├── shooter.html    # Space Lane Shooter game
-├── shooter.css
-├── shooter.js
-├── flappy.html     # Flappy Sandal game
-├── flappy.css
-├── flappy.js
-├── bike.html       # Road Rider CB650 game
-├── bike.css
-├── bike.js
-├── pacman.html     # Lemon Chomper game
-├── pacman.css
-├── pacman.js
-├── ant.html        # Ant Surfer game
-├── ant.css
-├── ant.js
-├── pinball.html    # Machine Shop Pinball game
-├── pinball.css
-├── pinball.js
-├── tetris.html     # Emoji Tetris game
-├── tetris.css
-├── tetris.js
+├── index.html      # Game launcher (version number here), shows best scores
+├── arcade.js       # Shared engine: loop, sound + music, pause menu, effects, game over
+├── arcade.css      # Shared look: screens, buttons, HUD
+├── shooter.*       # Space Lane Shooter   (each game is .html + .css + .js)
+├── flappy.*        # Flappy Sandal
+├── bike.*          # Road Rider CB650
+├── pacman.*        # Lemon Chomper
+├── ant.*           # Ant Surfer
+├── pinball.*       # Machine Shop Pinball
+├── tetris.*        # Emoji Tetris
 └── CLAUDE.md       # This file
 ```
+
+## Shared Engine (arcade.js)
+
+Load `arcade.css` before the game's CSS and `arcade.js` before the game's JS.
+
+- `Arcade.run(game)`: `game` has `state`, `isActive()`, `start()`, `layout(w, h)`, `update()`, `draw(ctx)` and optional `onPause(p)`
+- `update()` is one fixed 60Hz step, so tune speeds per step; games run the same on 60Hz and 120Hz screens
+- `Arcade.after(frames, fn)` instead of `setTimeout` for anything in gameplay: it stops when paused and is cleared on restart
+- `Arcade.fx`: `burst`, `ring`, `popup`, `say` (banner), `shake`, `flash`. The game calls `fx.draw(ctx)` in its own `draw`
+- `Arcade.sound`: `tone`, `noise`, `arp`, `playSong`, `tempo`. Sound and music toggles are saved (`arcadeSfx`, `arcadeMusic`)
+- `Arcade.showGameOver({ score, key, stats, note })` saves the best score and fills in the screen
+- Pause button, pause menu (P/Esc), auto-pause when the app is backgrounded and Space/Enter to start are built in
+- Register a game's own input handlers after `Arcade.run`, so menu keys are handled first
+- Emoji Tetris has its own dt-based loop and only uses `Arcade.mountUI` for the menus
+- `Arcade.step()` advances one frame by hand, for automated play-testing
+
+Colours come from `--accent`, `--accent-dark`, `--on-accent` and `--bg` in each game's CSS.
 
 ## Games
 
 ### Space Lane Shooter
-- Side-scrolling shooter with touch controls
-- Features: power-ups, boss fights, unlockable characters
-- High scores saved to localStorage (`spaceShooterHighScore`)
+- Flies up the screen in portrait and left to right in landscape (`px`/`py` map world to screen)
+- Relative drag to fly, auto-fire; arrows / WASD on desktop
+- Kill chain raises the multiplier up to ×8; getting hit or waiting too long resets it
+- Clearing a whole wave drops a power-up; each sector ends in a boss, and every boss defeated upgrades the ship gun
+- 9 special weapons with ammo (the same one twice levels it up), shield, hearts, gems, and the 💣 with its BOOM! jump scare
+- 5 bosses with telegraphed attacks that enrage at half health, then repeat tougher
+- 6 characters with perks, unlocked by score (`unlockedCharacters`, `shooterShip`)
+- High score: `spaceShooterHighScore`
 
 ### Flappy Sandal
-- Flappy Bird clone with Greek mythology theme
-- Player: Mars' winged sandal
-- Obstacles: Corinthian pillars
-- High scores saved to localStorage (`flappySandalHighScore`)
+- Flappy Bird style game with Greek mythology theme; Mars' winged sandal between Corinthian pillars
+- Middle of the gap = Perfect bonus with streaks; pillars start moving from score 14; time of day changes
+- Drachmas unlock sandal skins (`flappyDrachmas`, `flappySkin`); ambrosia saves you once; medals at 10/25/50/80
+- High score: `flappySandalHighScore`
 
 ### Road Rider CB650
-- Vertical racing game with procedural road generation
-- Player: Honda CB650 classic motorcycle
-- Drag to steer, stay on the road
-- Obstacles: rocks, oil slicks, barriers, ramps
-- High scores saved to localStorage (`roadRiderHighScore`)
+- Vertical racing on a procedural road; drag to steer, double-tap or Space for nitro
+- Near misses with traffic chain for points and fill nitro; ramps give air bonuses; a helmet saves one crash
+- Traffic phases and hazard phases alternate, so moving cars can't block the only way past a hazard
+- 5 biomes, including night with a headlight
+- High score: `roadRiderHighScore`
 
 ### Lemon Chomper
-- Pac-Man style maze game
-- Player: Polly the Parrot
-- Dots: Lemons to collect
-- Power pellets: Mangos (let you eat the cats)
-- Enemies: Hungry cats with different behaviors
-- D-pad and swipe controls
-- High scores saved to localStorage (`lemonChomperHighScore`)
+- Pac-Man style maze with Polly the Parrot; lemons are dots, mangos let you eat the cats (200 to 1600 chain)
+- 3 mazes scaled to the screen; 4 cats with different personalities (chase, ambush, flank, shy)
+- Swipe anywhere (turns are buffered), slide on the D-pad, or arrow keys; bonus fruit; extra life at 10,000
+- High score: `lemonChomperHighScore`
 
 ### Ant Surfer
-- Subway Surfers style 3-lane endless runner
-- Player: An ant surfing on slithering snakes
-- 3 snake lanes with animated slithering bodies
-- Obstacles: rocks, twigs, mushrooms, beetles, spider webs, bird shadows
-- Collectibles: sugar cubes, breadcrumbs, honeydew drops
-- Power-ups: Shield (absorbs one hit), Magnet (attracts collectibles)
-- Swipe left/right to switch lanes, swipe up or tap to jump
-- Arrow keys / WASD / Space for desktop
-- High scores saved to localStorage (`antSurferHighScore`)
+- 3-lane endless runner on slithering snakes, seen from behind the ant (pseudo-3D)
+- Swipe left/right to change lane, up or tap to jump, down to duck; arrows / WASD / Space on desktop
+- Low obstacles are jumped, webs and birds are ducked under, tall ones need another lane; rows always leave a way through
+- Every 25 treats raises the multiplier (up to ×6); power-ups: shield, magnet, double, wings
+- High score: `antSurferHighScore`
 
 ### Machine Shop Pinball
-- Classic pinball game with machine shop / industrial theme
-- Ball: Chrome ball bearing with physics (gravity, bouncing, friction)
-- Flippers: Left/right flippers controlled by tapping screen halves or arrow keys
-- Bumpers: Spinning gear bumpers with teeth (250-1000 points)
-- Drop targets: "DRILL" bank (5 targets) and "LATHE" bank (5 targets)
-- Completing a word bank awards 5000 bonus + score multiplier
-- Slingshots above flippers for extra bounce
-- Spring plunger launcher (pull back to charge, release to launch)
-- 3 balls per game
-- Controls: Touch left/right halves for flippers, drag plunger; Arrow keys / A,D + Space on desktop
-- High scores saved to localStorage (`machineShopPinballHighScore`)
+- Fixed 420×820 table scaled to the screen; 8 physics substeps per frame
+- Hold and release anywhere to launch, tap left/right halves for flippers, swipe up to nudge (too much tilts)
+- Desktop: ←/→ or A/D flippers, Space or ↓ launch, ↑ nudge
+- DRILL bank raises the multiplier (up to ×6), LATHE bank starts 3-ball multiball with jackpots on the big gear
+- C-N-C lanes recharge the outlane kickbacks (flipping shifts the lit lanes); spinner lane; ball save; extra ball at 150,000
+- High score: `machineShopPinballHighScore`
 
 ### Emoji Tetris
 - Hybrid Tetris / Brick Breaker game
@@ -113,8 +111,8 @@ lane-mobile/
 - Each power-up caught also banks a Tetris perk: ⚡ I-piece next, ↔️ breaker bar head start, 🔥 burn bottom row,
   🐢 slow drop (10 pieces), 💎 2× score (30s), 🧲 long lock delay (10 pieces)
 - Controls (mobile): drag to move, tap left/right half to rotate CCW/CW, drag down soft drop, flick down hard drop,
-  swipe up or tap HOLD to hold; pause button bottom-right (auto-pauses when the app is backgrounded)
-- Controls (desktop): ←→/A,D move, ↑/W/X rotate CW, Z/Q rotate CCW, ↓/S soft drop, Space hard drop, C/Shift hold, P/Esc pause
+  swipe up or tap HOLD to hold
+- Controls (desktop): mouse or ←→/A,D move the paddle; ←→/A,D move, ↑/W/X rotate CW, Z/Q rotate CCW, ↓/S soft drop, Space hard drop, C/Shift hold, P/Esc pause
 - All timers are dt-based so the game behaves the same at 60Hz and 120Hz
 - Game over only on Tetris side (blocks reach top)
 - High scores saved to localStorage (`emojiTetrisHighScore`)

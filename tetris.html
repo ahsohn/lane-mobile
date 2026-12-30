@@ -2,59 +2,55 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>Emoji Tetris</title>
+    <title>Emoji Tetris - Lane Arcade</title>
+    <link rel="stylesheet" href="arcade.css">
     <link rel="stylesheet" href="tetris.css">
 </head>
 <body>
     <div id="game-container">
         <canvas id="gameCanvas"></canvas>
 
+        <!-- HUD -->
+        <div id="hud">
+            <div class="hud-score" id="score-display">0</div>
+            <div class="hud-spacer"></div>
+            <div class="pill" id="mode-display">TETRIS</div>
+            <div class="pill" id="level-display">Lv 1</div>
+        </div>
+        <div id="info-display"><span id="lines-display">Lines: 0</span></div>
+
         <!-- Start Screen -->
         <div id="start-screen" class="screen">
             <a href="index.html" class="back-btn">&larr; Back</a>
             <h1>Emoji Tetris</h1>
-            <div class="tetris-preview">🧱</div>
-            <p>Stack emoji blocks and clear lines!</p>
-            <p class="hint">Score a Tetris (or clear 10 lines) to flip into Brick Breaker. Catch power-ups there to bank perks for your next Tetris round!</p>
-            <div class="controls">
-                <p><b>Drag</b> move · <b>Tap</b> rotate (left ↺ / right ↻)</p>
-                <p><b>Drag down</b> soft drop · <b>Flick down</b> hard drop</p>
-                <p><b>Swipe up</b> or tap <b>HOLD</b> to hold</p>
-                <p class="keys">Keys: ←→ move · ↑/X ↻ · Z ↺ · ↓ soft · Space hard · C hold · P pause</p>
+            <div class="preview">🧱</div>
+            <p>Score a Tetris, or clear 10 lines, and the board flips into Brick Breaker. Power-ups you catch there help your next round.</p>
+            <div class="how-to">
+                <span><b>Drag</b> to move &middot; <b>tap</b> left or right half to rotate</span>
+                <span><b>Drag down</b> to speed up &middot; <b>flick down</b> to drop</span>
+                <span><b>Swipe up</b> or tap <b>HOLD</b> to save a piece</span>
+                <span>Keys: &larr; &rarr; move &middot; &uarr; / Z rotate &middot; Space drop &middot; C hold</span>
             </div>
-            <button id="start-btn" class="game-btn">START GAME</button>
+            <button id="start-btn" class="game-btn">Start</button>
         </div>
 
         <!-- Game Over Screen -->
         <div id="gameover-screen" class="screen hidden">
-            <h1>GAME OVER</h1>
-            <p>Final Score: <span id="final-score">0</span></p>
-            <p id="new-best" class="new-best hidden">NEW BEST!</p>
-            <p>Best: <span id="high-score">0</span></p>
-            <p>Round: <span id="final-round">1</span> · Lines: <span id="final-lines">0</span> · Tetrises: <span id="final-tetrises">0</span></p>
-            <button id="restart-btn" class="game-btn">PLAY AGAIN</button>
+            <h1>Topped Out</h1>
+            <div id="final-score">0</div>
+            <div id="new-best" class="hidden">NEW BEST!</div>
+            <p class="best-line">Best: <span id="high-score">0</span></p>
+            <p id="final-note"></p>
+            <div id="final-stats"></div>
+            <button id="restart-btn" class="game-btn">Play Again</button>
             <a href="index.html" class="back-link">&larr; Back to Menu</a>
-        </div>
-
-        <!-- HUD -->
-        <div id="hud" class="hidden">
-            <div id="score-display">0</div>
-            <div id="mode-display">TETRIS</div>
-            <div id="level-display">Lv 1</div>
-        </div>
-
-        <!-- Pause -->
-        <button id="pause-btn" class="hidden" aria-label="Pause">⏸</button>
-
-        <!-- Lines / Bricks info -->
-        <div id="info-display" class="hidden">
-            <span id="lines-display">Lines: 0</span>
         </div>
     </div>
 
+    <script src="arcade.js"></script>
     <script src="tetris.js"></script>
 </body>
 </html>

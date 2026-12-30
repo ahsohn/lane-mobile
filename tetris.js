@@ -71,6 +71,8 @@ const CONFIG = {
     SOFT_DROP_REPEAT: 50,
 };
 
+const BREAKER_CEILING = 66; // the ball bounces here, just below the HUD
+
 // --- TETROMINO DEFINITIONS ---
 const EMOJIS = ['🟦', '🟨', '🟪', '🟩', '🟥', '🔵', '🟧'];
 const PIECE_COLORS = [
@@ -179,78 +181,42 @@ const POWERUP_TYPES = [
 ];
 
 // --- AUDIO SYSTEM ---
-class AudioSystem {
-    constructor() {
-        this.ctx = null;
-    }
-    init() {
-        if (this.ctx) {
-            if (this.ctx.state === 'suspended') this.ctx.resume();
-            return;
-        }
-        try {
-            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        } catch (e) {}
-    }
-    play(freq, dur, type = 'square', vol = 0.15) {
-        if (!this.ctx) return;
-        try {
-            const o = this.ctx.createOscillator();
-            const g = this.ctx.createGain();
-            o.type = type;
-            o.frequency.value = freq;
-            g.gain.value = vol;
-            g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
-            o.connect(g);
-            g.connect(this.ctx.destination);
-            o.start();
-            o.stop(this.ctx.currentTime + dur);
-        } catch (e) {}
-    }
-    move() { this.play(200, 0.05, 'square', 0.08); }
-    rotate() { this.play(400, 0.08, 'sine', 0.1); }
-    hold() { this.play(520, 0.08, 'triangle', 0.1); setTimeout(() => this.play(390, 0.08, 'triangle', 0.1), 60); }
-    drop() { this.play(150, 0.15, 'triangle', 0.12); }
-    lineClear(count) {
-        const base = 300;
-        for (let i = 0; i < count; i++) {
-            setTimeout(() => this.play(base + i * 100, 0.15, 'square', 0.12), i * 80);
-        }
-    }
-    tetris() {
-        const notes = [523, 659, 784, 1047];
-        notes.forEach((n, i) => setTimeout(() => this.play(n, 0.3, 'square', 0.15), i * 100));
-    }
-    tSpin() {
-        const notes = [440, 554, 659, 880];
-        notes.forEach((n, i) => setTimeout(() => this.play(n, 0.2, 'sine', 0.14), i * 70));
-    }
-    cascade() {
-        for (let i = 0; i < 6; i++) {
-            setTimeout(() => this.play(900 - i * 90, 0.12, 'triangle', 0.1), i * 60);
-        }
-    }
-    flipSound() {
-        for (let i = 0; i < 8; i++) {
-            setTimeout(() => this.play(200 + i * 80, 0.1, 'sawtooth', 0.08), i * 50);
-        }
-    }
-    brickBreak(combo = 0) { this.play(500 + Math.min(combo, 30) * 15 + Math.random() * 60, 0.06, 'square', 0.08); }
-    paddleHit() { this.play(300, 0.08, 'triangle', 0.1); }
-    wallBounce() { this.play(250, 0.05, 'sine', 0.06); }
-    powerup() {
-        this.play(600, 0.1, 'sine', 0.12);
-        setTimeout(() => this.play(800, 0.15, 'sine', 0.12), 80);
-    }
-    perk() {
-        const notes = [660, 880, 1100];
-        notes.forEach((n, i) => setTimeout(() => this.play(n, 0.12, 'sine', 0.1), i * 90));
-    }
-    gameOver() {
-        const notes = [400, 350, 300, 200];
-        notes.forEach((n, i) => setTimeout(() => this.play(n, 0.3, 'sawtooth', 0.12), i * 200));
-    }
-}
+const { sound, buzz, FONT } = Arcade;
+
+const audio = {
+    play(freq, dur, type = 'square', vol = 0.15, delay = 0) { sound.tone(freq, dur, type, vol, { delay }); },
+    seq(notes, gap, dur, type, vol) { sound.arp(notes, gap, dur, type, vol); },
+    move() { this.play(220, 0.04, 'square', 0.04); },
+    rotate() { this.play(420, 0.07, 'sine', 0.1); },
+    hold() { this.seq([520, 390], 0.06, 0.08, 'triangle', 0.1); },
+    lock() { sound.noise(0.05, 0.14, { freq: 700 }); this.play(130, 0.07, 'triangle', 0.1); },
+    drop() { sound.noise(0.09, 0.25, { freq: 1100, to: 200 }); sound.tone(180, 0.12, 'triangle', 0.16, { to: 70 }); },
+    lineClear(count, combo = 0) {
+        const base = 392 * Math.pow(1.06, Math.min(Math.max(0, combo), 12));
+        this.seq([1, 1.25, 1.5, 2].slice(0, count + 1).map(k => base * k), 0.06, 0.18, 'triangle', 0.14);
+    },
+    tetris() { this.seq([523, 659, 784, 1047, 1319], 0.08, 0.28, 'square', 0.08); sound.noise(0.5, 0.18, { freq: 4000, to: 300 }); },
+    tSpin() { this.seq([440, 554, 659, 880], 0.07, 0.2, 'sine', 0.14); },
+    cascade() { this.seq([900, 810, 720, 630, 540, 450], 0.06, 0.12, 'triangle', 0.1); },
+    flipSound() { this.seq([200, 280, 360, 440, 520, 600, 680, 760], 0.05, 0.1, 'sawtooth', 0.06); },
+    levelUp() { this.seq([659, 784, 988, 1319], 0.07, 0.16, 'square', 0.06); },
+    brickBreak(combo = 0) { this.play(500 + Math.min(combo, 30) * 18 + Math.random() * 40, 0.07, 'square', 0.05); },
+    paddleHit() { this.play(300, 0.08, 'triangle', 0.12); },
+    wallBounce() { this.play(250, 0.05, 'sine', 0.06); },
+    powerup() { this.seq([600, 800, 1000], 0.06, 0.14, 'sine', 0.12); },
+    perk() { this.seq([660, 880, 1100], 0.09, 0.12, 'sine', 0.1); },
+    gameOver() { this.seq([400, 350, 300, 200], 0.18, 0.3, 'sawtooth', 0.09); }
+};
+
+// The traditional folk tune Korobeiniki
+const SONG = {
+    bpm: 132,
+    tracks: [
+        { type: 'square', vol: 0.04, len: 2.6, notes: 'e5 . . . b4 . c5 . d5 . . . c5 . b4 . a4 . . . a4 . c5 . e5 . . . d5 . c5 . b4 . . . . . c5 . d5 . . . e5 . . . c5 . . . a4 . . . a4 . . . . . . . . . d5 . . . f5 . a5 . . . g5 . f5 . e5 . . . . . c5 . e5 . . . d5 . c5 . b4 . . . b4 . c5 . d5 . . . e5 . . . c5 . . . a4 . . . a4 . . . . . . .' },
+        { type: 'triangle', vol: 0.15, len: 1.6, notes: 'e2 . e3 . e2 . e3 . e2 . e3 . e2 . e3 . a2 . a3 . a2 . a3 . a2 . a3 . a2 . a3 . g#2 . g#3 . g#2 . g#3 . e2 . e3 . e2 . e3 . a2 . a3 . a2 . a3 . a2 . a3 . b2 . c3 . d2 . d3 . d2 . d3 . d2 . d3 . d2 . d3 . c2 . c3 . c2 . c3 . c2 . c3 . c2 . c3 . b2 . b3 . b2 . b3 . e2 . e3 . g#2 . g#3 . a2 . a3 . a2 . a3 . a2 . a3 . a2 . . .' },
+        { type: 'sine', vol: 0.03, notes: '. . h . . . h .' }
+    ]
+};
 
 // --- PARTICLE SYSTEM ---
 // Speeds and decay are tuned per 60fps frame and scaled by dt
@@ -322,7 +288,7 @@ class FloatingTexts {
         ctx.textBaseline = 'middle';
         for (const t of this.texts) {
             ctx.globalAlpha = t.life;
-            ctx.font = `bold ${t.size}px Arial`;
+            ctx.font = `800 ${t.size}px ${FONT}`;
             ctx.textAlign = 'center';
             ctx.lineWidth = 3;
             ctx.strokeStyle = 'rgba(0,0,0,0.6)';
@@ -340,26 +306,14 @@ class FloatingTexts {
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-const audio = new AudioSystem();
 const particles = new Particles();
 const floatingTexts = new FloatingTexts();
 
 // DOM elements
-const startScreen = document.getElementById('start-screen');
-const gameoverScreen = document.getElementById('gameover-screen');
-const hudEl = document.getElementById('hud');
-const infoDisplayEl = document.getElementById('info-display');
 const scoreDisplay = document.getElementById('score-display');
 const modeDisplay = document.getElementById('mode-display');
 const levelDisplay = document.getElementById('level-display');
 const linesDisplay = document.getElementById('lines-display');
-const pauseBtn = document.getElementById('pause-btn');
-const finalScoreEl = document.getElementById('final-score');
-const highScoreEl = document.getElementById('high-score');
-const newBestEl = document.getElementById('new-best');
-const finalRoundEl = document.getElementById('final-round');
-const finalLinesEl = document.getElementById('final-lines');
-const finalTetrisesEl = document.getElementById('final-tetrises');
 
 // --- GAME STATE ---
 let state = 'START'; // START, TETRIS, FLIPPING_TO_BREAKER, BREAKER, FLIPPING_TO_TETRIS, GAMEOVER
@@ -421,6 +375,9 @@ let flipDirection = 0; // 1 = to breaker, -1 = to tetris
 // Screen shake
 let shakeTime = 0;
 let shakeMag = 0;
+let dropTrails = []; // streaks left by hard drops: { x, y0, y1, color, life }
+let lockFlash = null; // { cells, life } on the piece that just landed
+let gameOverDelay = 0;
 
 // Canvas sizing
 let cellSize = 0;
@@ -458,7 +415,7 @@ let pendingClear = null;
 // INITIALIZATION
 // ============================================================
 function resizeCanvas() {
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     canvasW = window.innerWidth;
     canvasH = window.innerHeight;
     canvas.width = canvasW * dpr;
@@ -468,14 +425,14 @@ function resizeCanvas() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // Leave room on both sides of the grid for the hold and next panels
-    const sidePanel = Math.max(48, Math.min(90, canvasW * 0.15));
-    const maxCellW = (canvasW - sidePanel * 2 - 16) / CONFIG.COLS;
-    const maxCellH = (canvasH - 110) / CONFIG.ROWS;
+    const sidePanel = Math.max(44, Math.min(90, canvasW * 0.12));
+    const maxCellW = (canvasW - sidePanel * 2 - 12) / CONFIG.COLS;
+    const maxCellH = (canvasH - 124) / CONFIG.ROWS;
     cellSize = Math.floor(Math.min(maxCellW, maxCellH));
     const gridW = cellSize * CONFIG.COLS;
     const gridH = cellSize * CONFIG.ROWS;
     gridOffsetX = Math.floor((canvasW - gridW) / 2);
-    gridOffsetY = 50 + Math.floor((canvasH - 110 - gridH) / 2);
+    gridOffsetY = 64 + Math.floor((canvasH - 124 - gridH) / 2);
 
     const pw = getPanelWidth();
     holdRect = { x: gridOffsetX - 6 - pw, y: gridOffsetY, w: pw, h: Math.round(pw * 0.8) + 16 };
@@ -527,8 +484,10 @@ function resetGame() {
     moveDir = 0;
     softDropping = false;
     shakeTime = 0;
+    dropTrails = [];
+    lockFlash = null;
+    gameOverDelay = 0;
     paused = false;
-    pauseBtn.textContent = '⏸';
     particles.particles = [];
     floatingTexts.texts = [];
     state = 'TETRIS';
@@ -536,16 +495,11 @@ function resetGame() {
     modeDisplay.textContent = 'TETRIS';
     modeDisplay.style.background = 'rgba(224, 64, 251, 0.4)';
     updateHUD();
-    hudEl.classList.remove('hidden');
-    infoDisplayEl.classList.remove('hidden');
-    pauseBtn.classList.remove('hidden');
 }
 
 function startGame() {
-    audio.init();
-    startScreen.classList.add('hidden');
-    gameoverScreen.classList.add('hidden');
     resizeCanvas();
+    sound.playSong(SONG);
     resetGame();
     lastTime = 0;
     // Only ever run one game loop, even across restarts
@@ -698,17 +652,28 @@ function softDrop() {
 function hardDrop() {
     if (!currentPiece || animating) return;
     let rows = 0;
+    const startRow = currentPiece.row;
     while (stepDown(false)) rows++;
     score += rows * 2;
     audio.drop();
+    buzz(12);
     if (rows > 0) {
+        for (const c of new Set(currentPiece.shape.map(cell => cell[1]))) {
+            const top = Math.min(...currentPiece.shape.filter(cell => cell[1] === c).map(cell => cell[0]));
+            dropTrails.push({
+                x: gridOffsetX + (currentPiece.col + c) * cellSize,
+                y0: gridOffsetY + Math.max(0, startRow + top) * cellSize,
+                y1: gridOffsetY + (currentPiece.row + top) * cellSize,
+                color: PIECE_COLORS[currentPiece.type], life: 1
+            });
+        }
         // Dust kicked up where the piece lands
         for (const [dr, dc] of currentPiece.shape) {
             const px = gridOffsetX + (currentPiece.col + dc) * cellSize + cellSize / 2;
             const py = gridOffsetY + (currentPiece.row + dr + 1) * cellSize;
             particles.emit(px, py, 2, PIECE_COLORS[currentPiece.type], 1.5);
         }
-        shake(2, 80);
+        shake(3, 90);
     }
     lockPiece();
 }
@@ -768,7 +733,9 @@ function lockPiece() {
             };
         }
     }
+    lockFlash = { cells: currentPiece.shape.map(([dr, dc]) => [currentPiece.row + dr, currentPiece.col + dc]), life: 1 };
     currentPiece = null;
+    audio.lock();
 
     // Piece-count perks tick down per piece placed
     if (perks.slowPieces > 0) perks.slowPieces--;
@@ -826,7 +793,9 @@ function checkLineClears(tSpin) {
     if (n >= 4) stats.tetrises++;
     if (tSpin) stats.tSpins++;
     stats.maxCombo = Math.max(stats.maxCombo, lineCombo);
+    const oldLevel = level;
     recomputeLevel();
+    buzz(n >= 4 || tSpin ? [30, 30, 60] : 20);
 
     // Show floating text
     const midR = lines[Math.floor(n / 2)];
@@ -840,9 +809,14 @@ function checkLineClears(tSpin) {
     floatingTexts.add(midX, py, '+' + gained, '#fff', 20);
     if (isBackToBack) floatingTexts.add(midX, py, 'BACK-TO-BACK', '#ff9800', 16);
     if (lineCombo > 0) floatingTexts.add(midX, py, `COMBO ×${lineCombo}`, '#4fc3f7', 16);
+    if (level > oldLevel) {
+        floatingTexts.add(midX, gridOffsetY + cellSize * 5, `LEVEL ${level}`, '#8dff9a', 28);
+        audio.levelUp();
+        sound.tempo = Math.min(1.5, 1 + (level - 1) * 0.04);
+    }
 
     if (tSpin) audio.tSpin();
-    else audio.lineClear(n);
+    else audio.lineClear(n, lineCombo);
     if (difficult) shake(6, 250);
 
     // Tetris or T-Spin Double/Triple flips right away; otherwise every N lines
@@ -1024,30 +998,39 @@ function drawTetrisGrid() {
 function drawCell(x, y, size, cell, alpha = 1) {
     if (!cell) return;
     ctx.globalAlpha = alpha;
-    const edge = Math.max(1, Math.round(size * 0.12));
-
-    // Draw colored background
+    const edge = Math.max(1, size * 0.1);
+    const r = size * 0.2;
     ctx.fillStyle = cell.color;
-    ctx.fillRect(x + 1, y + 1, size - 2, size - 2);
+    ctx.beginPath();
+    ctx.roundRect(x + 0.5, y + 0.5, size - 1, size - 1, r);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.roundRect(x + 0.5, y + size - 0.5 - edge * 1.6, size - 1, edge * 1.6, [0, 0, r, r]);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.roundRect(x + 0.5, y + 0.5, size - 1, edge * 1.2, [r, r, 0, 0]);
+    ctx.fill();
+    if (size >= 9) Arcade.emoji(ctx, cell.emoji, x + size / 2, y + size / 2, size * 0.58);
+    ctx.globalAlpha = 1;
+}
 
-    // Draw highlight
-    ctx.fillStyle = 'rgba(255,255,255,0.2)';
-    ctx.fillRect(x + 1, y + 1, size - 2, edge);
-    ctx.fillRect(x + 1, y + 1, edge, size - 2);
-
-    // Draw shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
-    ctx.fillRect(x + 1, y + size - 1 - edge, size - 2, edge);
-    ctx.fillRect(x + size - 1 - edge, y + 1, edge, size - 2);
-
-    // Draw emoji
-    if (size >= 9) {
-        ctx.font = `${Math.floor(size * 0.6)}px Arial`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(cell.emoji, x + size / 2, y + size / 2 + 1);
+// Streaks behind hard drops and a flash on the piece that just locked
+function drawDropEffects() {
+    for (const t of dropTrails) {
+        const g = ctx.createLinearGradient(0, t.y0, 0, t.y1);
+        g.addColorStop(0, 'transparent');
+        g.addColorStop(1, t.color);
+        ctx.globalAlpha = t.life * 0.55;
+        ctx.fillStyle = g;
+        ctx.fillRect(t.x + 2, t.y0, cellSize - 4, t.y1 - t.y0);
     }
-
+    if (lockFlash && !clearingLines.length) {
+        ctx.globalAlpha = lockFlash.life * 0.6;
+        ctx.fillStyle = '#fff';
+        for (const [r, c] of lockFlash.cells) if (r >= 0) ctx.fillRect(gridOffsetX + c * cellSize, gridOffsetY + r * cellSize, cellSize, cellSize);
+    }
     ctx.globalAlpha = 1;
 }
 
@@ -1080,16 +1063,17 @@ function drawGhostPiece() {
     const ghostRow = getGhostRow();
     if (ghostRow === currentPiece.row) return;
 
-    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = ctx.strokeStyle = PIECE_COLORS[currentPiece.type];
+    ctx.lineWidth = 2;
     for (const [dr, dc] of currentPiece.shape) {
         const r = ghostRow + dr;
-        const c = currentPiece.col + dc;
-        if (r >= 0) {
-            const x = gridOffsetX + c * cellSize;
-            const y = gridOffsetY + r * cellSize;
-            ctx.fillStyle = PIECE_COLORS[currentPiece.type];
-            ctx.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
-        }
+        if (r < 0) continue;
+        ctx.beginPath();
+        ctx.roundRect(gridOffsetX + (currentPiece.col + dc) * cellSize + 2, gridOffsetY + r * cellSize + 2, cellSize - 4, cellSize - 4, cellSize * 0.18);
+        ctx.globalAlpha = 0.18;
+        ctx.fill();
+        ctx.globalAlpha = 0.8;
+        ctx.stroke();
     }
     ctx.globalAlpha = 1;
 }
@@ -1142,7 +1126,7 @@ function drawPanelBox(x, y, w, h, label) {
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#888';
-    ctx.font = 'bold 10px Arial';
+    ctx.font = `800 10px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, x + w / 2, y + 9);
@@ -1175,7 +1159,7 @@ function drawSidePanels() {
     if (perks.stickyPieces > 0) perkLines.push({ text: `🧲 ${perks.stickyPieces}`, color: '#ff9800' });
     if (backToBack) perkLines.push({ text: 'B2B', color: '#ff9800' });
     if (lineCombo > 0) perkLines.push({ text: `C×${lineCombo}`, color: '#4fc3f7' });
-    ctx.font = 'bold 11px Arial';
+    ctx.font = `800 11px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     let y = holdRect.y + holdRect.h + 14;
@@ -1215,7 +1199,7 @@ function drawBreakerProgressBar() {
 
     // Label
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.font = 'bold 9px Arial';
+    ctx.font = `800 9px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     ctx.fillText(`BREAKER ${Math.min(linesSinceBreaker, CONFIG.BREAKER_LINES_INTERVAL)}/${CONFIG.BREAKER_LINES_INTERVAL} · OR SCORE A TETRIS`, barX + barWidth / 2, barY + barHeight + 11);
@@ -1225,6 +1209,7 @@ function drawTetrisScene() {
     drawTetrisGrid();
     drawGhostPiece();
     drawPlacedBlocks();
+    drawDropEffects();
     drawCurrentPiece();
     drawSidePanels();
     drawBreakerProgressBar();
@@ -1249,7 +1234,7 @@ function calcBreakerLayout() {
     // Only size based on rows that have bricks; keep the lower part of the
     // screen open so there is always room to play the ball
     const brickRowCount = bottomRow - topRow + 1;
-    const topMargin = 64; // space for HUD, timer and banked perks at top
+    const topMargin = 98; // space for HUD, timer and banked perks at top
 
     const availW = canvasW * 0.95;
     const availH = (canvasH - topMargin) * 0.58;
@@ -1521,8 +1506,8 @@ function updateBall(ball, dtSec, isFire) {
             ball.vx = -Math.abs(ball.vx);
             audio.wallBounce();
         }
-        if (ball.y - R < 0) {
-            ball.y = R;
+        if (ball.y - R < BREAKER_CEILING) {
+            ball.y = BREAKER_CEILING + R;
             ball.vy = Math.abs(ball.vy);
             audio.wallBounce();
         }
@@ -1783,14 +1768,14 @@ function drawBreakerHUD() {
     // Timer bar at top
     const barWidth = canvasW * 0.8;
     const barX = (canvasW - barWidth) / 2;
-    const barY = 40;
+    const barY = BREAKER_CEILING - 4;
     const pct = Math.min(1, breakerTimeRemaining / CONFIG.BREAKER_TIME_LIMIT);
     ctx.fillStyle = 'rgba(255,255,255,0.1)';
     ctx.fillRect(barX, barY, barWidth, 4);
     ctx.fillStyle = pct > 0.3 ? '#e040fb' : '#ef5350';
     ctx.fillRect(barX, barY, barWidth * pct, 4);
 
-    ctx.font = 'bold 11px Arial';
+    ctx.font = `800 11px ${FONT}`;
     ctx.textBaseline = 'middle';
 
     // Perks banked so far this round
@@ -1839,11 +1824,11 @@ function drawLandingPreview() {
     }
 
     ctx.globalAlpha = 1;
-    ctx.font = 'bold 9px Arial';
+    ctx.font = `800 9px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.fillText('YOUR BOARD', x + w / 2, y - 9);
+    ctx.fillText('YOUR BOARD', Math.min(x + w / 2, canvasW - 36), y - 9);
     if (landingCascadeRows > 0) {
         ctx.fillStyle = '#ffd54f';
         ctx.fillText(`CASCADE ×${landingCascadeRows}`, x + w / 2, y + h + 10);
@@ -1920,7 +1905,7 @@ function drawPowerupDrops() {
         ctx.shadowBlur = 0;
 
         // Emoji
-        ctx.font = '14px Arial';
+        ctx.font = `14px ${FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(pu.type.emoji, pu.x, pu.y);
@@ -1929,7 +1914,7 @@ function drawPowerupDrops() {
 
 function drawActivePowerupIndicators() {
     let y = canvasH - 70;
-    ctx.font = 'bold 12px Arial';
+    ctx.font = `800 12px ${FONT}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
 
@@ -1963,16 +1948,16 @@ function drawBreakerScene() {
         ctx.fillStyle = 'rgba(0,0,0,0.4)';
         ctx.fillRect(0, 0, canvasW, canvasH);
         ctx.fillStyle = '#fff';
-        ctx.font = 'bold 48px Arial';
+        ctx.font = `800 48px ${FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(secs, canvasW / 2, canvasH / 2 - 20);
-        ctx.font = 'bold 18px Arial';
+        ctx.font = `800 18px ${FONT}`;
         ctx.fillStyle = '#e040fb';
         ctx.fillText('GET READY', canvasW / 2, canvasH / 2 + 25);
-        ctx.font = 'bold 12px Arial';
+        ctx.font = `800 12px ${FONT}`;
         ctx.fillStyle = 'rgba(255,255,255,0.7)';
-        ctx.fillText('Break all 4 bricks of a block to remove it', canvasW / 2, canvasH / 2 + 55);
+        ctx.fillText('Break 3 of the 4 bricks in a block to remove it', canvasW / 2, canvasH / 2 + 55);
         ctx.fillText('Catch power-ups to bank Tetris perks', canvasW / 2, canvasH / 2 + 73);
     }
 }
@@ -2140,17 +2125,17 @@ function drawFlipTransition() {
     // Text
     ctx.save();
     ctx.fillStyle = '#fff';
-    ctx.font = 'bold 32px Arial';
+    ctx.font = `800 32px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.globalAlpha = Math.sin(progress * Math.PI);
     if (flipDirection === 1) {
         ctx.fillText('BREAK IT!', canvasW / 2, canvasH / 2 - 20);
-        ctx.font = 'bold 18px Arial';
+        ctx.font = `800 18px ${FONT}`;
         ctx.fillText('Flipping to Breaker...', canvasW / 2, canvasH / 2 + 20);
     } else {
         ctx.fillText('BACK TO TETRIS!', canvasW / 2, canvasH / 2 - 20);
-        ctx.font = 'bold 18px Arial';
+        ctx.font = `800 18px ${FONT}`;
         ctx.fillText(`Round ${round + 1}`, canvasW / 2, canvasH / 2 + 20);
     }
     ctx.globalAlpha = 1;
@@ -2161,7 +2146,7 @@ function drawFlipTransition() {
 // HUD
 // ============================================================
 function updateHUD() {
-    scoreDisplay.textContent = score;
+    scoreDisplay.textContent = score.toLocaleString();
     levelDisplay.textContent = `Lv ${level}`;
     if (state === 'TETRIS' || state === 'FLIPPING_TO_BREAKER' || state === 'GAMEOVER') {
         linesDisplay.textContent = `Lines: ${totalLines}`;
@@ -2180,27 +2165,14 @@ function isPlaying() {
     return state === 'TETRIS' || state === 'BREAKER' || state === 'FLIPPING_TO_BREAKER' || state === 'FLIPPING_TO_TETRIS';
 }
 
-function setPaused(p) {
-    if (!isPlaying()) return;
+// Called by the shared pause menu
+function onPause(p) {
     paused = p;
-    pauseBtn.textContent = paused ? '▶' : '⏸';
     moveDir = 0;
     softDropping = false;
     keysDown = {};
-    if (!paused) audio.init();
-}
-
-function drawPauseOverlay() {
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(0, 0, canvasW, canvasH);
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 36px Arial';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('PAUSED', canvasW / 2, canvasH / 2 - 15);
-    ctx.font = 'bold 14px Arial';
-    ctx.fillStyle = '#e040fb';
-    ctx.fillText('Tap to resume', canvasW / 2, canvasH / 2 + 25);
+    touchId = null;
+    lastTime = 0;
 }
 
 // ============================================================
@@ -2215,23 +2187,20 @@ function triggerGameOver() {
 
 function onGameOver() {
     audio.gameOver();
+    sound.playSong(null);
+    buzz([60, 40, 120]);
     shake(10, 400);
-    hudEl.classList.add('hidden');
-    infoDisplayEl.classList.add('hidden');
-    pauseBtn.classList.add('hidden');
-    finalScoreEl.textContent = score;
-    finalRoundEl.textContent = round;
-    finalLinesEl.textContent = totalLines;
-    finalTetrisesEl.textContent = stats.tetrises;
+    // Let the final board sink in before covering it
+    gameOverDelay = 900;
+}
 
-    const best = parseInt(localStorage.getItem('emojiTetrisHighScore') || '0');
-    if (score > best) {
-        localStorage.setItem('emojiTetrisHighScore', score);
-    }
-    newBestEl.classList.toggle('hidden', !(score > best && score > 0));
-    highScoreEl.textContent = Math.max(score, best);
-
-    gameoverScreen.classList.remove('hidden');
+function showResults() {
+    Arcade.showGameOver({
+        score,
+        key: 'emojiTetrisHighScore',
+        stats: [['Lines', totalLines], ['Tetrises', stats.tetrises], ['Round', round]],
+        note: stats.maxCombo > 1 ? `Longest combo: ${stats.maxCombo}` : ''
+    });
 }
 
 // ============================================================
@@ -2242,9 +2211,8 @@ function pointInRect(x, y, rect, pad = 0) {
 }
 
 function handleTouchStart(e) {
-    if (!isPlaying()) return;
+    if (!isPlaying() || paused) return;
     e.preventDefault();
-    audio.init();
     const touch = e.changedTouches[0];
     touchId = touch.identifier;
     touchStartX = touch.clientX;
@@ -2257,12 +2225,6 @@ function handleTouchStart(e) {
     touchAxis = null;
     touchConsumed = false;
     touchSamples = [{ y: touch.clientY, t: touchStartTime }];
-
-    if (paused) {
-        setPaused(false);
-        touchConsumed = true;
-        return;
-    }
 
     if (state === 'TETRIS' && pointInRect(touch.clientX, touch.clientY, holdRect, 8)) {
         holdPiece();
@@ -2374,11 +2336,6 @@ function handleKeyDown(e) {
     if (keysDown[key]) return;
     keysDown[key] = true;
 
-    if (key === 'p' || key === 'Escape') {
-        e.preventDefault();
-        setPaused(!paused);
-        return;
-    }
     if (paused) return;
 
     if (state === 'TETRIS') {
@@ -2466,6 +2423,12 @@ function update(dt) {
     } else if (state === 'FLIPPING_TO_BREAKER' || state === 'FLIPPING_TO_TETRIS') {
         updateFlip(dt);
     }
+    if (state === 'GAMEOVER' && gameOverDelay > 0) {
+        gameOverDelay -= dt;
+        if (gameOverDelay <= 0) showResults();
+    }
+    dropTrails = dropTrails.filter(t => (t.life -= dt / 220) > 0);
+    if (lockFlash && (lockFlash.life -= dt / 160) <= 0) lockFlash = null;
     particles.update(dt);
     floatingTexts.update(dt);
     if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
@@ -2495,14 +2458,16 @@ function render() {
     floatingTexts.draw(ctx);
     ctx.restore();
 
-    if (paused) drawPauseOverlay();
 }
 
 function gameLoop(timestamp) {
     const dt = lastTime ? Math.min(timestamp - lastTime, 50) : 16;
     lastTime = timestamp;
 
-    if (!paused) update(dt);
+    if (!paused) {
+        update(dt);
+        sound.tickSong();
+    }
     render();
 
     if (isPlaying()) {
@@ -2515,6 +2480,8 @@ function gameLoop(timestamp) {
 // ============================================================
 // EVENT LISTENERS
 // ============================================================
+Arcade.mountUI({ isActive: isPlaying, start: startGame, onPause });
+
 window.addEventListener('resize', resizeCanvas);
 
 canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
@@ -2525,19 +2492,12 @@ canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
 document.addEventListener('keydown', handleKeyDown);
 document.addEventListener('keyup', handleKeyUp);
 
-// Auto-pause when the app is backgrounded so breaker time isn't lost
-document.addEventListener('visibilitychange', () => {
-    if (document.hidden) setPaused(true);
+// Mouse: steer the paddle, click to release a sticky ball
+canvas.addEventListener('mousemove', e => {
+    if (state !== 'BREAKER' || paused) return;
+    paddle.x = Math.max(paddle.width / 2, Math.min(canvasW - paddle.width / 2, e.clientX));
 });
-window.addEventListener('blur', () => setPaused(true));
-
-pauseBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    setPaused(!paused);
-});
-
-document.getElementById('start-btn').addEventListener('click', startGame);
-document.getElementById('restart-btn').addEventListener('click', startGame);
+canvas.addEventListener('mousedown', () => { if (state === 'BREAKER' && !paused) releaseStickyBall(); });
 
 // Initial resize
 resizeCanvas();
